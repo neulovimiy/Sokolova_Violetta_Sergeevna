@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Выбор направления обучения — система поддержки решений</title>
+<style>
+ body{font-family:Segoe UI,Arial,sans-serif;max-width:980px;margin:24px auto;padding:0 16px;color:#222}
+ h1{font-size:22px} fieldset{border:1px solid #ccd;border-radius:8px;margin:12px 0;padding:10px 14px}
+ legend{font-weight:600} .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 18px}
+ label{display:flex;justify-content:space-between;gap:8px;align-items:center} input[type=number]{width:70px}
+ button{padding:8px 18px;font-size:15px;border:0;border-radius:6px;background:#2f5d9e;color:#fff;cursor:pointer}
+ table{border-collapse:collapse;width:100%;margin-top:14px} th,td{border:1px solid #ccd;padding:6px 8px;font-size:14px;text-align:left}
+ th{background:#eef2f8} .bar{height:10px;background:#2f5d9e;border-radius:4px} .note{color:#666;font-size:13px}
+</style>
+</head>
+<body>
+<h1>Система поддержки решений: выбор направления обучения в университете</h1>
+<p class="note">Введите баллы ЕГЭ, оцените свои интересы и важность критериев. Система отберёт направления, на которые вы можете подавать документы, и ранжирует их. Проходные баллы в демонстрационном справочнике условные.</p>
+<fieldset><legend>Баллы ЕГЭ</legend><div class="grid" id="scores"></div></fieldset>
+<fieldset><legend>Интересы (1 — не интересно, 5 — очень интересно)</legend><div class="grid" id="interests"></div></fieldset>
+<fieldset><legend>Важность критериев (0–10)</legend><div class="grid" id="weights"></div></fieldset>
+<button id="go">Подобрать направления</button>
+<div id="result"></div>
+<script src="data/directions.js"></script>
+<script src="ranking.js"></script>
+<script>
+ const W = {chance:'Шанс поступления', interest:'Соответствие интересам', demand:'Востребованность профессии', budget:'Число бюджетных мест'};
+ const defW = {chance:8, interest:7, demand:3, budget:2};
+ const put = (id, html) => document.getElementById(id).insertAdjacentHTML('beforeend', html);
+ for (const [k, v] of Object.entries(SUBJECTS)) put('scores', `<label>${v}<input type="number" min="0" max="100" id="s_${k}"></label>`);
+ for (const [k, v] of Object.entries(INTERESTS)) put('interests', `<label>${v}<input type="number" min="1" max="5" value="3" id="i_${k}"></label>`);
+ for (const [k, v] of Object.entries(W)) put('weights', `<label>${v}<input type="number" min="0" max="10" value="${defW[k]}" id="w_${k}"></label>`);
+ document.getElementById('go').onclick = () => {
+   const val = id => parseFloat(document.getElementById(id).value) || 0;
+   const scores = {}, interests = {}, weights = {};
+   for (const k in SUBJECTS) { const v = val('s_' + k); if (v) scores[k] = v; }
+   for (const k in INTERESTS) interests[k] = val('i_' + k);
+   for (const k in W) weights[k] = val('w_' + k);
+   const r = rank(window.DIRS, { scores, interests, weights });
+   if (!r.length) { document.getElementById('result').innerHTML = '<p>Нет направлений, на которые можно подать документы с указанным набором предметов.</p>'; return; }
+   let h = '<table><tr><th>№</th><th>Направление</th><th>Сумма / проходной</th><th>Шанс</th><th>Интерес</th><th>Итоговая оценка</th></tr>';
+   r.forEach((x, i) => h += `<tr><td>${i + 1}</td><td>${x.code} ${x.name}</td><td>${x.sum} / ${x.pass}</td><td>${(x.chance * 100).toFixed(0)} %</td><td>${(x.interest * 100).toFixed(0)} %</td><td><div class="bar" style="width:${(x.score * 100).toFixed(0)}%"></div>${x.score.toFixed(2)}</td></tr>`);
+   document.getElementById('result').innerHTML = h + '</table>';
+ };
+</script>
+</body>
+</html>
