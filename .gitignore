@@ -1,0 +1,11 @@
+# ОС и редакторы
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+# зависимости и сборка
+node_modules/
+dist/
+# временные файлы
+*.tmp
+*.log
